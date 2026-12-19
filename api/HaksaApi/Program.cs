@@ -2,12 +2,30 @@ using MySqlConnector;
 
 // 웹 애플리케이션 초기 설정
 var builder = WebApplication.CreateBuilder(args);
+// API의 JSON 변환 방식을 설정
+builder.Services.ConfigureHttpJsonOptions(options =>
+{
+    // C# 객체의 속성 이름을 변경하지 않도록 설정
+    options.SerializerOptions.PropertyNamingPolicy = null;
+});
+
+builder.Services.AddCors(options =>
+{
+    options.AddDefaultPolicy(policy =>
+    {
+        policy.AllowAnyOrigin()  // 모든 출처 허용
+              .AllowAnyHeader()  // 모든 요청 헤더 허용
+              .AllowAnyMethod(); // 모든 HTTP 요청 방식 허용
+    });
+});
 
 // User Secrets에서 DB 접속 정보 가져오기
 var connectionString = builder.Configuration.GetConnectionString("Haksa");
 
 // 웹 애플리케이션 생성
 var app = builder.Build();
+
+app.UseCors();
 
 // 기본 API
 app.MapGet("/", () => "Hello World!");
@@ -73,8 +91,42 @@ app.MapGet("/api/grades", async (string dept) =>
             });
         }
 
-        // HTTP 200 및 JSON 응답
-        return Results.Ok(rows);
+        // 넥사크로 형식 응답 객체 생성
+        var response = new {
+            version = "1.0",
+
+            Parameters = new object[] 
+            {
+                new {id = "ErrorCode", value = 0},
+                new {id = "ErrorMsg", value = "SUCCESS"}
+            },
+
+            Datasets = new[]
+            {
+                new 
+                {
+                    id = "output",
+
+                    ColumnInfo = new
+                    {
+                        Column = new[]
+                        {
+                            new { id = "enr_id", type = "INT" }, // 수강 번호
+                            new { id = "stu_id", type = "STRING" }, // 학번
+                            new { id = "stu_nm", type = "STRING" }, // 학생 이름
+                            new { id = "dept_nm", type = "STRING" }, // 학과 이름
+                            new { id = "course_nm", type = "STRING" }, // 과목 이름
+                            new { id = "grade", type = "STRING" }, // 성적
+                            new { id = "grade_st", type = "STRING" } // 성적 상태
+                        }
+                    },
+                    Rows = rows
+                }
+            }
+        };
+
+        // 넥사크로 형식 응답 반환
+        return Results.Ok(response);
     }
     catch (Exception ex)
     {
