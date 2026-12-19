@@ -31,7 +31,7 @@ app.UseCors();
 app.MapGet("/", () => "Hello World!");
 
 // 성적 조회 API
-app.MapGet("/api/grades", async (string dept) =>
+app.MapMethods("/api/grades", new[] { "GET", "POST" }, async (string dept) =>
 {
     // 현재 작업 단계 기록
     var stage = "DB 연결";

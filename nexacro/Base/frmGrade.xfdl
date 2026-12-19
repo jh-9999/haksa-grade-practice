@@ -1,0 +1,109 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<FDL version="2.1">
+  <Form id="frmGrade" width="1280" height="720" titletext="New Form">
+    <Layouts>
+      <Layout height="720" width="1280">
+        <Combo id="cboDept" taborder="0" text="컴퓨터공학과" left="253" top="76" width="560" height="47" innerdataset="ds_dept" codecolumn="dept_cd" datacolumn="dept_nm" index="0" value="D01"/>
+        <Grid id="grdGrade" taborder="1" left="253" top="123" width="560" height="262" binddataset="ds_grade">
+          <Formats>
+            <Format id="default">
+              <Columns>
+                <Column size="80"/>
+                <Column size="80"/>
+                <Column size="80"/>
+                <Column size="80"/>
+                <Column size="80"/>
+                <Column size="80"/>
+                <Column size="80"/>
+              </Columns>
+              <Rows>
+                <Row band="head" size="24"/>
+                <Row size="24"/>
+              </Rows>
+              <Band id="head">
+                <Cell text="enr_id"/>
+                <Cell col="1" text="stu_id"/>
+                <Cell col="2" text="stu_nm"/>
+                <Cell col="3" text="dept_nm"/>
+                <Cell col="4" text="course_nm"/>
+                <Cell col="5" text="grade"/>
+                <Cell col="6" text="grade_st"/>
+              </Band>
+              <Band id="body">
+                <Cell text="bind:enr_id"/>
+                <Cell col="1" text="bind:stu_id"/>
+                <Cell col="2" text="bind:stu_nm"/>
+                <Cell col="3" text="bind:dept_nm"/>
+                <Cell col="4" text="bind:course_nm"/>
+                <Cell col="5" text="bind:grade" edittype="normal"/>
+                <Cell col="6" text="bind:grade_st" edittype="normal"/>
+              </Band>
+            </Format>
+          </Formats>
+        </Grid>
+        <Button id="btnSearch" taborder="2" text="조회" left="813" top="76" width="67" height="47" onclick="btnSearch_onclick"/>
+      </Layout>
+    </Layouts>
+    <Objects>
+      <Dataset id="ds_grade">
+        <ColumnInfo>
+          <Column id="enr_id" type="INT" size="256" description="수강 번호"/>
+          <Column id="stu_id" type="STRING" size="256" description="학번"/>
+          <Column id="stu_nm" type="STRING" size="256" description="학생이름"/>
+          <Column id="dept_nm" type="STRING" size="256" description="학과이름"/>
+          <Column id="course_nm" type="STRING" size="256" description="과목이름"/>
+          <Column id="grade" type="STRING" size="256" description="성적"/>
+          <Column id="grade_st" type="STRING" size="256" description="성적 상태"/>
+        </ColumnInfo>
+      </Dataset>
+      <Dataset id="ds_dept">
+        <ColumnInfo>
+          <Column id="dept_cd" type="STRING" size="256" description="학과 코드"/>
+          <Column id="dept_nm" type="STRING" size="256" description="학과 이름"/>
+        </ColumnInfo>
+        <Rows>
+          <Row>
+            <Col id="dept_cd">D01</Col>
+            <Col id="dept_nm">컴퓨터공학과</Col>
+          </Row>
+          <Row>
+            <Col id="dept_cd">D02</Col>
+            <Col id="dept_nm">경영학과</Col>
+          </Row>
+          <Row>
+            <Col id="dept_cd">D03</Col>
+            <Col id="dept_nm">간호학과</Col>
+          </Row>
+          <Row>
+            <Col id="dept_cd">D04</Col>
+            <Col id="dept_nm">사회복지학과</Col>
+          </Row>
+        </Rows>
+      </Dataset>
+    </Objects>
+    <Script type="xscript5.1"><![CDATA[
+this.btnSearch_onclick = function(obj:nexacro.Button,e:nexacro.ClickEventInfo)
+{
+	// 선택한 학과 코드를 포함하여 API 주소 생성
+    var url = "http://localhost:5015/api/grades?dept=" 
+              + this.cboDept.value;
+
+    // C# API에 조회 요청을 보내고 결과를 ds_grade에 저장
+    this.transaction("search", url, "", "ds_grade=output", "", "fn_callback", true, 3);
+};
+
+this.fn_callback = function(svcID, errCode, errMsg)
+{
+    // 요청 처리에 실패했는지 확인
+    if (errCode < 0)
+    {
+        // 오류 메시지 표시
+        this.alert(errMsg);
+        return;
+    }
+
+    // 조회된 행 개수를 출력 창에 표시
+    this.alert("조회 완료: " + this.ds_grade.getRowCount() + "건");
+};]]></Script>
+  </Form>
+</FDL>
