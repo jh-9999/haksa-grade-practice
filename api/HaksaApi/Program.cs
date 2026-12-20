@@ -146,12 +146,16 @@ app.MapPost("/api/grades/save", async (HttpRequest request) =>
 {
     try
     {
-        // 요청 본문 읽기
+        // 바이트로 된 요청 본문을 문자열로 변환하기 위한 객체 생성
         using var reader = new StreamReader(request.Body);
+        
+        // 바이트 -> 문자열 변환
         var body = await reader.ReadToEndAsync();
 
-        // JSON 파싱 및 Rows 접근
+        // Json 문자열을 파싱하여 탐색 가능한 객체로 변환
         using var document = JsonDocument.Parse(body);
+
+        // 최상단 루트 요소를 찾고, Datasets 배열의 첫 번째 요소의 Rows 배열을 가져옴.
         var rows = document.RootElement
             .GetProperty("Datasets")[0]
             .GetProperty("Rows");
@@ -160,7 +164,7 @@ app.MapPost("/api/grades/save", async (HttpRequest request) =>
         await using var conn = new MySqlConnection(connectionString);
         await conn.OpenAsync();
 
-        // 트랜잭션 시작
+        // 트랜잭션을 사용하기 위한 객체 생성
         await using var tx = await conn.BeginTransactionAsync();
 
         try
