@@ -1,4 +1,5 @@
 using MySqlConnector;
+using System.Text.Json;
 
 // 웹 애플리케이션 초기 설정
 var builder = WebApplication.CreateBuilder(args);
@@ -143,31 +144,98 @@ app.MapMethods("/api/grades", new[] { "GET", "POST" }, async (string dept) =>
 
 app.MapPost("/api/grades/save", async (HttpRequest request) =>
 {
-    // 요청 본문을 읽기 위한 객체 생성 -> 데이터가 바이트 형식으로 오고 바이트 형식을 문자로 해석해서 읽어주는 객체
-    using var reader = new StreamReader(request.Body);
-
-    // 요청 본문 전체를 문자열로 읽기
-    var body = await reader.ReadToEndAsync();
-
-    // 요청 방식 출력
-    Console.WriteLine("Method: " + request.Method);
-
-    // 요청 데이터의 형식 출력
-    Console.WriteLine("Content-Type: " + request.ContentType);
-
-    // 실제 요청 본문 출력
-    Console.WriteLine("Body: " + body);
-
-    // 넥사크로에 성공 응답 반환
-    return Results.Ok(new
+    try
     {
-        version = "1.0",
-        Parameters = new object[]
+        // 요청 본문 읽기
+        using var reader = new StreamReader(request.Body);
+        var body = await reader.ReadToEndAsync();
+
+        // JSON 파싱 및 Rows 접근
+        using var document = JsonDocument.Parse(body);
+        var rows = document.RootElement
+            .GetProperty("Datasets")[0]
+            .GetProperty("Rows");
+
+        // DB 연결
+        await using var conn = new MySqlConnection(connectionString);
+        await conn.OpenAsync();
+
+        // 트랜잭션 시작
+        await using var tx = await conn.BeginTransactionAsync();
+
+        try
         {
-            new { id = "ErrorCode", value = 0 },
-            new { id = "ErrorMsg", value = "SUCCESS" }
+            // 성적 수정 SQL
+            var sql = """
+                UPDATE enrollment
+                SET grade = @grade, grade_st = @grade_st
+                WHERE enr_id = @enr_id
+                """;
+
+            foreach (var row in rows.EnumerateArray())
+            {
+                // U가 아닌 행은 건너뛰기
+                if (row.GetProperty("_RowType_").GetString() != "U")
+                    continue;
+
+                // 변경된 값 가져오기
+                var enrId = int.Parse(row.GetProperty("enr_id").GetString()!);
+                var grade = row.GetProperty("grade").GetString();
+                var gradeSt = row.GetProperty("grade_st").GetString();
+
+                // SQL 실행 객체를 트랜잭션에 연결
+                await using var cmd = new MySqlCommand(sql, conn, tx);
+
+                // 파라미터 전달
+                cmd.Parameters.AddWithValue("@enr_id", enrId);
+                cmd.Parameters.AddWithValue("@grade", (object?)grade ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@grade_st", gradeSt);
+
+                // UPDATE 실행
+                await cmd.ExecuteNonQueryAsync();
+
+                Console.WriteLine($"수강 번호 {enrId} UPDATE 실행");
+            }
+
+            // 모든 UPDATE가 성공하면 DB에 확정
+            await tx.CommitAsync();
         }
-    });
+        catch
+        {
+            // 하나라도 실패하면 전체 변경 취소
+            await tx.RollbackAsync();
+
+            // 발생한 오류를 바깥쪽 catch로 전달
+            throw;
+        }
+
+        // 성공 응답
+        return Results.Ok(new
+        {
+            version = "1.0",
+            Parameters = new object[]
+            {
+                new { id = "ErrorCode", value = 0 },
+                new { id = "ErrorMsg", value = "SUCCESS" }
+            }
+        });
+    }
+    catch (Exception ex)
+    {
+        // 오류 로그 출력
+        app.Logger.LogError(ex, "성적 저장 실패");
+
+        // HTTP 200과 넥사크로 오류 응답 반환
+        return Results.Ok(new
+        {
+            version = "1.0",
+            Parameters = new object[]
+            {
+                new { id = "ErrorCode", value = -1 },
+                new { id = "ErrorMsg", value = ex.Message }
+            }
+        });
+    }
 });
 
 // 웹 서버 실행

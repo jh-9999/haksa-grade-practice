@@ -42,6 +42,7 @@
           </Formats>
         </Grid>
         <Button id="btnSearch" taborder="2" text="조회" left="813" top="76" width="67" height="47" onclick="btnSearch_onclick"/>
+        <Button id="btnSave" taborder="3" text="저장" left="880" top="76" width="67" height="47" onclick="btnSave_onclick"/>
       </Layout>
     </Layouts>
     <Objects>
@@ -81,29 +82,58 @@
         </Rows>
       </Dataset>
     </Objects>
-    <Script type="xscript5.1"><![CDATA[
-this.btnSearch_onclick = function(obj:nexacro.Button,e:nexacro.ClickEventInfo)
+    <Script type="xscript5.1"><![CDATA[// 조회 버튼 클릭 이벤트
+this.btnSearch_onclick = function(obj, e)
 {
-	// 선택한 학과 코드를 포함하여 API 주소 생성
-    var url = "http://localhost:5015/api/grades?dept=" 
+    // 선택한 학과 코드를 URL에 추가
+    var url = "http://localhost:5015/api/grades?dept="
               + this.cboDept.value;
 
-    // C# API에 조회 요청을 보내고 결과를 ds_grade에 저장
-    this.transaction("search", url, "", "ds_grade=output", "", "fn_callback", true, 3);
+    // 조회 요청 및 응답 데이터를 ds_grade에 반영
+    this.transaction(
+        "search", url, "", "ds_grade=output",
+        "", "fn_callback", true, 3
+    );
 };
 
+
+// 저장 버튼 클릭 이벤트
+this.btnSave_onclick = function(obj, e)
+{
+    // 저장 API 주소
+    var url = "http://localhost:5015/api/grades/save";
+
+    // 변경된 행만 서버로 전송
+    this.transaction(
+        "save", url, "input=ds_grade:U", "",
+        "", "fn_callback", true, 3
+    );
+};
+
+
+// 조회 및 저장 공통 콜백 함수
 this.fn_callback = function(svcID, errCode, errMsg)
 {
-    // 요청 처리에 실패했는지 확인
+    // 요청 처리 실패 시 오류 메시지 표시
     if (errCode < 0)
     {
-        // 오류 메시지 표시
         this.alert(errMsg);
         return;
     }
 
-    // 조회된 행 개수를 출력 창에 표시
-    this.alert("조회 완료: " + this.ds_grade.getRowCount() + "건");
+    // 조회 요청 성공
+    if (svcID === "search")
+    {
+        this.alert("조회 완료: " + this.ds_grade.getRowCount() + "건");
+    }
+
+   if (svcID === "save")
+	{
+		this.alert("저장 완료");
+
+		// 기존 조회 함수를 실행하여 DB의 최신 데이터를 가져옴
+		this.btnSearch_onclick();
+	}
 };]]></Script>
   </Form>
 </FDL>
