@@ -86,8 +86,7 @@
 this.btnSearch_onclick = function(obj, e)
 {
     // 선택한 학과 코드를 URL에 추가
-    var url = "http://localhost:5015/api/grades?dept="
-              + this.cboDept.value;
+    var url = "/api/grades?dept=" + this.cboDept.value;
 
     // 조회 요청 및 응답 데이터를 ds_grade에 반영
     this.transaction(
@@ -101,7 +100,7 @@ this.btnSearch_onclick = function(obj, e)
 this.btnSave_onclick = function(obj, e)
 {
     // 저장 API 주소
-    var url = "http://localhost:5015/api/grades/save";
+    var url = "/api/grades/save";
 
     // 변경된 행만 서버로 전송
     this.transaction(

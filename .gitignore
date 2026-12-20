@@ -5,3 +5,9 @@ obj/
 
 # Nexacro
 /nexacro/$Geninfo$.geninfo
+
+# Docker 환경 변수
+.env
+
+# 넥사크로 웹 배포 결과물
+/api/HaksaApi/wwwroot/

@@ -26,10 +26,13 @@ var connectionString = builder.Configuration.GetConnectionString("Haksa");
 // 웹 애플리케이션 생성
 var app = builder.Build();
 
-app.UseCors();
+// 기본 접속 파일로 index.html 지정
+app.UseDefaultFiles();
 
-// 기본 API
-app.MapGet("/", () => "Hello World!");
+// wwwroot 폴더의 웹 파일을 브라우저에 제공
+app.UseStaticFiles();
+
+app.UseCors();
 
 // 성적 조회 API
 app.MapMethods("/api/grades", new[] { "GET", "POST" }, async (string dept) =>

@@ -23,6 +23,16 @@
 - 해결: 실제 요청 본문을 확인하고 int.Parse를 사용하여 정수로 변환함.
 - 결과: 수강 번호를 UPDATE 조건에 정상적으로 전달함.
 
+## 4. Docker MySQL 초기 데이터 생성 오류
+
+- 문제: MySQL 컨테이너 초기화 중 ERROR 1406
+  (Data too long for column 'status' at row 20) 발생.
+- 원인 분석: UTF-8 한글 데이터의 문자 인코딩 처리 문제로 추정.
+- 해결: 초기 데이터 SQL에 SET NAMES utf8mb4를 추가하고
+  실패한 초기 DB Volume을 제거한 후 재실행.
+- 결과: MySQL 초기화 및 API 컨테이너 실행 성공.
+  Mac 환경에서 한글 데이터 조회 및 저장 확인.
+
 ## 트랜잭션 검증 기록
 
 ### 정상 저장 테스트

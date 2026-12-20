@@ -3,7 +3,7 @@
   <Application id="Application_Desktop" screenid="Desktop_screen">
     <Layout>
       <MainFrame id="mainframe" showtitlebar="true" showstatusbar="true" left="0" top="0" width="1280" height="720" titletext="FullFrame">
-        <ChildFrame id="WorkFrame" showtitlebar="false" showstatusbar="false" formurl="FrameBase::Form_Work.xfdl"/>
+        <ChildFrame id="WorkFrame" showtitlebar="false" showstatusbar="false" formurl="Base::frmGrade.xfdl"/>
       </MainFrame>
     </Layout>
   </Application>

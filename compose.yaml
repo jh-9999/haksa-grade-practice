@@ -1,0 +1,54 @@
+services:
+
+  # MySQL 서비스
+  db:
+    image: mysql:8.4
+
+    # DB 초기 접속 정보
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: haksa
+      MYSQL_USER: haksa
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+
+    volumes:
+      # DB 데이터 영구 저장
+      - db_data:/var/lib/mysql
+
+      # 최초 실행 시 테이블 및 초기 데이터 생성
+      - ./db/01_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./db/02_seed_dev_data.sql:/docker-entrypoint-initdb.d/02_seed_dev_data.sql:ro
+
+    # DB가 요청을 처리할 수 있는 상태인지 확인
+    healthcheck:
+      test: ["CMD-SHELL", "mysql -h 127.0.0.1 -u $$MYSQL_USER --password=\"$$MYSQL_PASSWORD\" $$MYSQL_DATABASE -e 'SELECT COUNT(*) FROM enrollment;'"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  # ASP.NET Core + 넥사크로 서비스
+  api:
+    image: haksa-api:local
+
+    # 앞서 작성한 Dockerfile로 이미지 빌드
+    build:
+      context: ./api/HaksaApi
+
+    # MySQL 준비 완료 후 API 실행
+    depends_on:
+      db:
+        condition: service_healthy
+
+    # 노트북 내부에서만 8080번 포트 접속 허용
+    ports:
+      - "127.0.0.1:8080:8080"
+
+    # API 서버 실행 포트 및 DB 접속 정보
+    environment:
+      ASPNETCORE_HTTP_PORTS: "8080"
+      ConnectionStrings__Haksa: "Server=db;Database=haksa;User ID=haksa;Password=${MYSQL_PASSWORD}"
+
+# DB 데이터를 보관할 저장 공간
+volumes:
+  db_data:
