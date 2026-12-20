@@ -141,5 +141,34 @@ app.MapMethods("/api/grades", new[] { "GET", "POST" }, async (string dept) =>
     }
 });
 
+app.MapPost("/api/grades/save", async (HttpRequest request) =>
+{
+    // 요청 본문을 읽기 위한 객체 생성 -> 데이터가 바이트 형식으로 오고 바이트 형식을 문자로 해석해서 읽어주는 객체
+    using var reader = new StreamReader(request.Body);
+
+    // 요청 본문 전체를 문자열로 읽기
+    var body = await reader.ReadToEndAsync();
+
+    // 요청 방식 출력
+    Console.WriteLine("Method: " + request.Method);
+
+    // 요청 데이터의 형식 출력
+    Console.WriteLine("Content-Type: " + request.ContentType);
+
+    // 실제 요청 본문 출력
+    Console.WriteLine("Body: " + body);
+
+    // 넥사크로에 성공 응답 반환
+    return Results.Ok(new
+    {
+        version = "1.0",
+        Parameters = new object[]
+        {
+            new { id = "ErrorCode", value = 0 },
+            new { id = "ErrorMsg", value = "SUCCESS" }
+        }
+    });
+});
+
 // 웹 서버 실행
 app.Run();
